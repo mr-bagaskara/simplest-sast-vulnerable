@@ -45,13 +45,18 @@ def index():
 
 @app.route('/sqli')
 def sqli():
-    # VULNERABILITY: SQL Injection - user input directly concatenated
+    # Fix (brief): Prevent SQL injection by applying allow-list validation and using a
+    # parameterized query (prepared statement) instead of string concatenation.
+    # This enforces that the username cannot alter the SQL structure and binds user data safely.
     username = request.args.get('user', '')
     cursor = DB_CONN.cursor()
-    query = f"SELECT * FROM users WHERE username = '{username}'"
-    cursor.execute(query)
+    # Allow-list validation: accept only non-empty alphanumeric usernames up to 30 characters
+    if not username or not username.isalnum() or len(username) > 30:
+        return 'Invalid username', 400
+    query = "SELECT * FROM users WHERE username = ?"
+    cursor.execute(query, (username,))
     result = cursor.fetchall()
-    return f'SQL Query: {query}<br>Result: {result}'
+    return f'SQL Query: {query} with params ({username},)<br>Result: {result}'
 
 @app.route('/cmd')
 def cmd():
@@ -129,5 +134,7 @@ def improper_validation():
     return f'User ID: {user_id}'
 
 if __name__ == '__main__':
+    # Edited by vinyex..
     # VULNERABILITY: Running with debug mode enabled in production-like scenario
     app.run(debug=True, host='0.0.0.0', port=5000)
+
