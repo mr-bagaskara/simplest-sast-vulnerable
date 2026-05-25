@@ -45,11 +45,11 @@ def index():
 
 @app.route('/sqli')
 def sqli():
-    # VULNERABILITY: SQL Injection - user input directly concatenated
+    # FIXED: SQL Injection - using parameterised query
     username = request.args.get('user', '')
     cursor = DB_CONN.cursor()
-    query = f"SELECT * FROM users WHERE username = '{username}'"
-    cursor.execute(query)
+    query = "SELECT * FROM users WHERE username = ?"
+    cursor.execute(query, (username,))
     result = cursor.fetchall()
     return f'SQL Query: {query}<br>Result: {result}'
 
@@ -131,3 +131,4 @@ def improper_validation():
 if __name__ == '__main__':
     # VULNERABILITY: Running with debug mode enabled in production-like scenario
     app.run(debug=True, host='0.0.0.0', port=5000)
+
